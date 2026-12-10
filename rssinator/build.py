@@ -34,14 +34,32 @@ def fetch(url: str, timeout: float = 30) -> str:
         return response.read().decode(charset, errors="replace")
 
 
+def published_titles(source: Source, base_url: str) -> dict[str, str]:
+    """Titles in the last published copy of a feed, by item link; empty if there is none."""
+    try:
+        root = ET.fromstring(fetch(f"{base_url}{source.slug}.xml"))
+    except (urllib.error.URLError, TimeoutError, ET.ParseError):
+        return {}
+    titles = {}
+    for item in root.iter("item"):
+        link, title = item.findtext("link", "").strip(), item.findtext("title", "").strip()
+        if link and title:
+            titles[link] = title
+    return titles
+
+
 def build_feed(source: Source, now: datetime, base_url: str) -> bytes:
     items = sort_items(source.extractor(fetch(source.url), source.url), source.limit)
     if not items:
         raise ExtractError("no items found")
     if source.fetch_titles:
+        # Reuse titles already fetched by an earlier run, so frequent runs don't reload every post page.
+        known = published_titles(source, base_url)
         enriched = []
         for index, item in enumerate(items):
-            if index < source.fetch_titles:
+            if item.link in known:
+                item = dataclasses.replace(item, title=known[item.link])
+            elif index < source.fetch_titles:
                 try:
                     item = dataclasses.replace(item, title=page_title(fetch(item.link)) or item.title)
                 except (urllib.error.URLError, TimeoutError) as error:

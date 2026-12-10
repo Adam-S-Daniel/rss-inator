@@ -4,8 +4,9 @@ name: feeds
 
 on:
   schedule:
-    # Hourly, off the top of the hour when GitHub's scheduler is busiest.
-    - cron: "17 * * * *"
+    # Every 15 minutes, off the quarter hours when GitHub's scheduler is busiest.
+    # GitHub drops many scheduled runs under load; frequent slots keep the gaps short.
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
   push:
     branches: [main]

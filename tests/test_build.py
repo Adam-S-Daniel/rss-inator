@@ -62,6 +62,34 @@ def test_fetch_titles_replaces_guessed_titles(monkeypatch: pytest.MonkeyPatch) -
     assert rss.find("channel/item/title").text == "Real title"
 
 
+def test_fetch_titles_reuses_titles_from_the_published_copy(monkeypatch: pytest.MonkeyPatch) -> None:
+    source = Source(
+        slug="demo", title="Demo", site_url="https://example.com/",
+        extractor=lambda page, url: [Item("guess", "https://example.com/old"), Item("guess", "https://example.com/new")],
+        fetch_titles=2,
+    )
+    published = (
+        '<rss version="2.0"><channel><item><title>Saved title</title>'
+        "<link>https://example.com/old</link></item></channel></rss>"
+    )
+    fetched: list[str] = []
+    pages = {
+        "https://example.com/": "",
+        f"{BASE}demo.xml": published,
+        "https://example.com/new": '<meta property="og:title" content="New title">',
+    }
+
+    def fetch(url: str, timeout: float = 30) -> str:
+        fetched.append(url)
+        return _fake_fetch(pages)(url, timeout)
+
+    monkeypatch.setattr(build, "fetch", fetch)
+    rss = ET.fromstring(build.build_feed(source, build.datetime.now(build.timezone.utc), BASE))
+    titles = {i.findtext("link"): i.findtext("title") for i in rss.iter("item")}
+    assert titles == {"https://example.com/old": "Saved title", "https://example.com/new": "New title"}
+    assert "https://example.com/old" not in fetched
+
+
 def test_every_source_has_a_unique_slug() -> None:
     slugs = [s.slug for s in SOURCES]
     assert len(slugs) == len(set(slugs))
