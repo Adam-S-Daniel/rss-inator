@@ -15,16 +15,26 @@ build succeeded.
 
 | Feed | Source |
 | --- | --- |
-| `claude-release-notes.xml` | https://support.claude.com/en/articles/12138966-release-notes |
 | `anthropic-news.xml` | https://www.anthropic.com/news |
 | `anthropic-research.xml` | https://www.anthropic.com/research |
 | `anthropic-engineering.xml` | https://www.anthropic.com/engineering |
 | `claude-blog.xml` | https://claude.com/blog |
+| `anthropic-frontier-red-team.xml` | https://www.anthropic.com/research/team/frontier-red-team |
+| `anthropic-interpretability.xml` | https://www.anthropic.com/research/team/interpretability |
+| `anthropic-alignment-research.xml` | https://www.anthropic.com/research/team/alignment |
+| `anthropic-economics.xml` | https://www.anthropic.com/research/team/economics |
+| `anthropic-societal-impacts.xml` | https://www.anthropic.com/research/team/societal-impacts |
+| `anthropic-science.xml` | https://www.anthropic.com/science |
 | `anthropic-alignment.xml` | https://alignment.anthropic.com |
 | `mustafa-suleyman.xml` | https://mustafa-suleyman.ai |
+| `dario-amodei.xml` | https://darioamodei.com |
 | `luma-dc.xml` | https://luma.com/dc |
 | `luma-dc2.xml` | https://luma.com/DC2 |
 | `ai-tinkerers-dc.xml` | https://dc.aitinkerers.org |
+
+The Anthropic team pages each list posts that the main research page leaves
+out, so a post can appear in more than one of these feeds.
+`dario-amodei.xml` dates each post by its last edit, as its sitemap does.
 
 Because the site is public, feeds link to the original rather than copy it:
 items carry a title, date, link and at most a short excerpt, and the index page
@@ -36,6 +46,9 @@ first appear.
 
 Sources that need no generated feed, also in the OPML:
 
+- **Claude release notes** are at https://claude.com/changelog, which
+  publishes https://claude.com/changelog/rss.xml.
+- **Transformer Circuits Thread** publishes https://transformer-circuits.pub/feed.xml.
 - **Chips and Cheese** already publishes https://chipsandcheese.com/feed.
 - **OpenAI AI Futures** (https://openai.com/news/ai-futures/) refuses
   automated requests, so the OPML has OpenAI's own all-news feed,
