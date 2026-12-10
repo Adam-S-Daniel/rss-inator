@@ -47,7 +47,7 @@ file you read; only in replies to the user.
 
 ### Feeds are published to Pages, never committed
 
-`feeds.yml` builds every feed hourly and deploys the `site/` directory to
+`feeds.yml` builds every feed every 15 minutes and deploys the `site/` directory to
 GitHub Pages. Nothing is pushed to a branch, so the job needs no bypass of
 the default branch's protection. Keep it that way: don't "cache" feeds by
 committing them.
@@ -61,7 +61,7 @@ only when every source fails.
 
 | Workflow | Trigger | Paths |
 | --- | --- | --- |
-| `feeds.yml` | `schedule` hourly, `workflow_dispatch`, `push` to `main` | `rssinator/**`, `requirements.txt`, `.github/workflows/feeds.yml` |
+| `feeds.yml` | `schedule` every 15 minutes, `workflow_dispatch`, `push` to `main` | `rssinator/**`, `requirements.txt`, `.github/workflows/feeds.yml` |
 | `ci.yml` | `pull_request` | `rssinator/**`, `tests/**`, `requirements.txt`, `requirements-dev.txt`, `.github/workflows/ci.yml` |
 | `agent-checks.yml` | `pull_request`, `push` to `main`/`master`, `workflow_dispatch` | none, deliberately: the `pull_request` trigger is unfiltered and the job always runs the commit-time checks (the fleet default check) |
 

@@ -2,7 +2,7 @@
 Creates RSS feeds for sites that don't publish one, so they can be followed in
 NetNewsWire (or any feed reader).
 
-An hourly GitHub Actions run ([`feeds.yml`](.github/workflows/feeds.yml))
+A GitHub Actions run every 15 minutes ([`feeds.yml`](.github/workflows/feeds.yml))
 scrapes each site and publishes the feeds to GitHub Pages at
 `https://adam-s-daniel.github.io/rss-inator/`.
 
