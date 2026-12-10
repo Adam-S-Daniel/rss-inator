@@ -20,44 +20,14 @@ def test_parse_date_rejects_garbage() -> None:
         extract.parse_date("next Tuesday")
 
 
-RELEASE_NOTES = """
-<html><body><article>
-  <div><h2 id="m1">March 2026</h2></div>
-  <div><h3 id="d2">March 4, 2026</h3></div>
-  <div><p><b>Widgets for everyone</b></p></div>
-  <div><p>Widgets now ship to every plan.</p></div>
-  <div><h3 id="d1">March 1, 2026</h3></div>
-  <div><p>Smaller fix.</p></div>
-  <div><h2 id="m0">February 2026</h2></div>
-  <div><h3 id="x">Not a date</h3></div>
-</article></body></html>
-"""
-
-
-def test_release_notes_one_item_per_dated_h3() -> None:
-    items = extract.release_notes(RELEASE_NOTES, "https://example.com/notes")
-    assert [i.link for i in items] == ["https://example.com/notes#d2", "https://example.com/notes#d1"]
-    assert items[0].title == "March 4, 2026: Widgets for everyone"
-    assert items[0].summary == "Widgets for everyone Widgets now ship to every plan."
-    assert "<" not in items[0].summary
-    assert items[1].title == "March 1, 2026: Smaller fix."
-    assert items[1].published == datetime(2026, 3, 1, tzinfo=timezone.utc)
-
-
-def test_release_notes_summary_is_capped_excerpt() -> None:
-    long_notes = RELEASE_NOTES.replace("Widgets now ship to every plan.", "word " * 200)
-    summary = extract.release_notes(long_notes, "https://example.com/notes")[0].summary
-    assert len(summary) <= extract.EXCERPT_CHARS + 1
-    assert summary.endswith("word…")
-
-
 def test_excerpt_keeps_short_text() -> None:
     assert extract.excerpt("short") == "short"
 
 
-def test_release_notes_without_article_is_an_error() -> None:
-    with pytest.raises(extract.ExtractError):
-        extract.release_notes("<html><body><p>moved</p></body></html>", "https://example.com/notes")
+def test_excerpt_cuts_long_text_at_a_word() -> None:
+    cut = extract.excerpt("word " * 200)
+    assert len(cut) <= extract.EXCERPT_CHARS + 1
+    assert cut.endswith("word…")
 
 
 CARDS = """
@@ -94,6 +64,35 @@ def test_dated_cards_without_skip_class_loses_cards_with_category_links() -> Non
     # The category link is a second match inside the card, so the card is ambiguous and dropped.
     items = extract.dated_cards(CARDS, "https://example.com/news", r"^https://example\.com/news/[^/]+$")
     assert [i.link for i in items] == ["https://example.com/news/second"]
+
+
+TOPIC_CARDS = """
+<html><body>
+<article>
+  <div><p><a class="Card_topic__x" href="/news/announcements">Announcements</a></p><time>Dec 2, 2026</time></div>
+  <a href="/news/first"><h3>First post</h3><p>Summary.</p></a>
+</article>
+<article>
+  <div><p><a class="Card_topic__x" href="/news/announcements">Announcements</a></p><time>Nov 30, 2026</time></div>
+  <a href="/claude-widget-5"><h2>Introducing Widget 5</h2></a>
+</article>
+</body></html>
+"""
+
+
+def test_dated_cards_heading_links_only_ignores_category_links_whatever_their_class() -> None:
+    # Regression: the category link's class changed, so skip_link_class stopped
+    # matching and every item came out titled "Announcements".
+    items = extract.dated_cards(
+        TOPIC_CARDS,
+        "https://example.com/news",
+        r"^https://example\.com/(news/[^/]+|claude-[^/]+)$",
+        heading_links_only=True,
+    )
+    assert [(i.title, i.link, i.published.day) for i in items] == [
+        ("First post", "https://example.com/news/first", 2),
+        ("Introducing Widget 5", "https://example.com/claude-widget-5", 30),
+    ]
 
 
 def test_dated_cards_event_dates_go_in_summary() -> None:
@@ -135,6 +134,16 @@ def test_sitemap_skips_home_files_and_undated() -> None:
     items = extract.sitemap(SITEMAP, "https://example.com/sitemap.xml".rsplit("/", 1)[0])
     assert [(i.title, i.link) for i in items] == [("A first essay", "https://example.com/a-first-essay")]
     assert items[0].published == datetime(2026, 9, 16, tzinfo=timezone.utc)
+
+
+def test_sitemap_link_pattern_keeps_only_matching_pages() -> None:
+    xml = SITEMAP.replace(
+        "</urlset>",
+        "<url><loc>https://example.com/privacy-policy</loc><lastmod>2026-09-16</lastmod></url>"
+        "<url><loc>https://example.com/essay/second</loc><lastmod>2026-09-17</lastmod></url></urlset>",
+    )
+    items = extract.sitemap(xml, "https://example.com", link_pattern=r"/essay/")
+    assert [i.link for i in items] == ["https://example.com/essay/second"]
 
 
 def test_page_title_prefers_og_title() -> None:

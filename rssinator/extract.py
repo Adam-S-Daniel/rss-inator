@@ -62,57 +62,30 @@ def excerpt(text: str, limit: int = EXCERPT_CHARS) -> str:
     return text[:limit].rsplit(" ", 1)[0].rstrip(" ,.;:") + "…"
 
 
-def release_notes(html: str, url: str) -> list[Item]:
-    """Intercom help-center article where each <h3> is a date and the blocks under it are that day's notes."""
-    soup = _soup(html)
-    article = soup.find("article")
-    if article is None:
-        raise ExtractError("no <article> element")
-    items = []
-    for h3 in article.find_all("h3"):
-        heading = _text(h3)
-        if not DATE_RE.fullmatch(heading):
-            continue
-        parts = []
-        block = h3.find_parent("div") or h3
-        for sibling in block.find_next_siblings():
-            if sibling.find(["h2", "h3"]) or sibling.name in ("h2", "h3"):
-                break
-            parts.append(str(sibling))
-        body = BeautifulSoup("".join(parts), "lxml")
-        first = _text(body.find(["b", "strong"])) or _text(body)[:120]
-        link = f"{url}#{h3['id']}" if h3.get("id") else url
-        items.append(
-            Item(
-                title=f"{heading}: {first}" if first else heading,
-                link=link,
-                published=parse_date(heading),
-                # An excerpt, not the full notes: the feed is public, so it links to the text instead of copying it.
-                summary=excerpt(_text(body)),
-            )
-        )
-    return items
-
-
 def dated_cards(
     html: str,
     url: str,
     link_pattern: str,
     skip_link_class: str = "",
     dates_are_events: bool = False,
+    heading_links_only: bool = False,
 ) -> list[Item]:
     """Listing page of cards: each card has one link matching link_pattern and a date.
 
     A card is the largest ancestor of a matching link that holds no other
     matching link. The date is the first <time> in it, else the first date-like
     text. With dates_are_events the date is an event date, not a publish date,
-    so it goes in the summary and the item has no pubDate.
+    so it goes in the summary and the item has no pubDate. With
+    heading_links_only, only links that wrap a heading count, so a card's
+    category link ("Announcements") is ignored whatever its class.
     """
     soup = _soup(html)
     pattern = re.compile(link_pattern)
 
     def target(anchor: Tag) -> str | None:
         if skip_link_class and any(skip_link_class in c for c in anchor.get("class", [])):
+            return None
+        if heading_links_only and anchor.find(HEADINGS) is None:
             return None
         href = urljoin(url, anchor.get("href", "")).split("#")[0]
         return href if pattern.search(href) else None
@@ -177,15 +150,21 @@ def month_toc(html: str, url: str) -> list[Item]:
 SITEMAP_NS = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
 
 
-def sitemap(xml: str, url: str) -> list[Item]:
-    """sitemap.xml whose <lastmod> is the publish date. Titles come from the slug until enriched."""
+def sitemap(xml: str, url: str, link_pattern: str = "") -> list[Item]:
+    """sitemap.xml whose <lastmod> is the publish date. Titles come from the slug until enriched.
+
+    With link_pattern, only page URLs that match it are kept.
+    """
     root = ET.fromstring(xml)
+    pattern = re.compile(link_pattern) if link_pattern else None
     items = []
     for entry in root.findall("sm:url", SITEMAP_NS):
         loc = (entry.findtext("sm:loc", "", SITEMAP_NS) or "").strip()
         lastmod = entry.findtext("sm:lastmod", "", SITEMAP_NS).strip()
         slug = loc.rstrip("/").rsplit("/", 1)[-1]
         if not loc or not lastmod or loc.rstrip("/") == url.rstrip("/") or "." in slug:
+            continue
+        if pattern is not None and not pattern.search(loc):
             continue
         title = slug.replace("-", " ").capitalize()
         items.append(Item(title=title, link=loc, published=parse_date(lastmod)))
