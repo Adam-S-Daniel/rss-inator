@@ -163,6 +163,13 @@ NATIVE_FEEDS: tuple[tuple[str, str, str], ...] = (
     ("Claude release notes", "https://claude.com/changelog/rss.xml", "https://claude.com/changelog"),
     ("Transformer Circuits Thread", "https://transformer-circuits.pub/feed.xml", "https://transformer-circuits.pub/"),
     ("Chips and Cheese", "https://chipsandcheese.com/feed", "https://chipsandcheese.com"),
+    # The site's plain /feed is empty: its essays and Field Notes are custom post
+    # types ("article", "news"), which WordPress feeds only when asked for by name.
+    (
+        "The Humanist Review of AI",
+        "https://humanistreview.ai/feed/?post_type%5B%5D=article&post_type%5B%5D=news",
+        "https://humanistreview.ai/",
+    ),
     # openai.com/news/ai-futures/ refuses automated requests (403), so this is
     # OpenAI's own all-news feed; it has no AI Futures category to filter on.
     ("OpenAI News", "https://openai.com/news/rss.xml", "https://openai.com/news/"),

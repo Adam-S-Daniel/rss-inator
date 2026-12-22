@@ -50,6 +50,10 @@ Sources that need no generated feed, also in the OPML:
   publishes https://claude.com/changelog/rss.xml.
 - **Transformer Circuits Thread** publishes https://transformer-circuits.pub/feed.xml.
 - **Chips and Cheese** already publishes https://chipsandcheese.com/feed.
+- **The Humanist Review of AI** (https://humanistreview.ai) publishes
+  https://humanistreview.ai/feed/?post_type%5B%5D=article&post_type%5B%5D=news, which
+  carries its essays and Field Notes. Its plain `/feed` is empty because those
+  posts are custom WordPress post types.
 - **OpenAI AI Futures** (https://openai.com/news/ai-futures/) refuses
   automated requests, so the OPML has OpenAI's own all-news feed,
   https://openai.com/news/rss.xml, instead. It has no AI Futures category to
